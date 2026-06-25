@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>LifeTracker — Daily Utility</title>
+<meta name="theme-color" content="#4f6ef7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="LifeTracker">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#1c2333; --muted:#6b7385;
+    --accent:#4f6ef7; --accent2:#22b07d; --warn:#e8743b; --danger:#d64545;
+    --water:#2da8d8; --line:#e4e8f0; --radius:14px;
+    --shadow:0 1px 3px rgba(20,30,60,.08), 0 4px 14px rgba(20,30,60,.06);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh;}
+  header{background:linear-gradient(120deg,#4f6ef7,#7a5cf0); color:#fff; padding:18px 24px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;}
+  header h1{font-size:1.35rem; font-weight:600; letter-spacing:.3px;}
+  header .date-nav{display:flex; align-items:center; gap:8px;}
+  header .date-nav button{background:rgba(255,255,255,.18); border:none; color:#fff; width:34px; height:34px; border-radius:8px; font-size:1rem; cursor:pointer;}
+  header .date-nav button:hover{background:rgba(255,255,255,.32);}
+  header .date-nav input[type=date]{border:none; border-radius:8px; padding:7px 10px; font-family:inherit; font-size:.92rem; background:rgba(255,255,255,.92); color:var(--ink);}
+  nav{display:flex; gap:4px; background:var(--card); padding:8px 16px; box-shadow:var(--shadow); position:sticky; top:0; z-index:50; overflow-x:auto;}
+  nav button{border:none; background:transparent; padding:10px 18px; font-size:.95rem; font-weight:600; color:var(--muted); border-radius:10px; cursor:pointer; white-space:nowrap;}
+  nav button.active{background:var(--accent); color:#fff;}
+  nav button:not(.active):hover{background:#eef1fa; color:var(--ink);}
+  main{max-width:1080px; margin:0 auto; padding:22px 16px 80px;}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px;}
+  .card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px;}
+  .card h2{font-size:1rem; font-weight:600; margin-bottom:12px; display:flex; align-items:center; gap:8px;}
+  .card h2 .icon{font-size:1.15rem;}
+  .stat-big{font-size:2rem; font-weight:700;}
+  .stat-sub{color:var(--muted); font-size:.85rem; margin-top:2px;}
+  .row{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+  input[type=number],input[type=text],input[type=datetime-local],input[type=date],select,textarea{
+    border:1px solid var(--line); border-radius:9px; padding:9px 11px; font-family:inherit; font-size:.92rem; background:#fbfcfe; color:var(--ink);
+  }
+  input:focus,select:focus,textarea:focus{outline:2px solid #c3cdfa; border-color:var(--accent);}
+  input[type=number]{width:110px;}
+  button.btn{border:none; background:var(--accent); color:#fff; padding:9px 16px; border-radius:9px; font-weight:600; font-size:.9rem; cursor:pointer;}
+  button.btn:hover{filter:brightness(1.08);}
+  button.btn.green{background:var(--accent2);}
+  button.btn.ghost{background:#eef1fa; color:var(--ink);}
+  button.btn.small{padding:5px 10px; font-size:.8rem;}
+  button.icon-btn{border:none; background:#eef1fa; width:38px; height:38px; border-radius:9px; font-size:1.1rem; cursor:pointer; font-weight:700; color:var(--ink);}
+  button.icon-btn:hover{background:#dfe5f5;}
+  .quick-chips{display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;}
+  .chip{background:#eef1fa; border:none; border-radius:999px; padding:6px 13px; font-size:.8rem; font-weight:600; cursor:pointer; color:var(--ink);}
+  .chip:hover{background:#dfe5f5;}
+  ul.log-list{list-style:none; margin-top:12px; display:flex; flex-direction:column; gap:6px; max-height:230px; overflow-y:auto;}
+  ul.log-list li{display:flex; justify-content:space-between; align-items:center; gap:8px; background:#f7f9fd; border-radius:9px; padding:8px 12px; font-size:.88rem;}
+  ul.log-list li .meta{color:var(--muted); font-size:.78rem;}
+  ul.log-list li button.del{border:none; background:transparent; color:var(--danger); cursor:pointer; font-size:1rem; padding:2px 6px;}
+  .progress-bar{height:10px; background:#e9edf6; border-radius:999px; overflow:hidden; margin-top:10px;}
+  .progress-bar > div{height:100%; border-radius:999px; transition:width .35s;}
+  .water-glasses{display:flex; gap:5px; flex-wrap:wrap; margin-top:10px;}
+  .glass{width:26px; height:34px; border-radius:5px 5px 8px 8px; border:2px solid var(--water); background:transparent; cursor:pointer; transition:.15s;}
+  .glass.full{background:var(--water);}
+  textarea{width:100%; resize:vertical;}
+  .mood-row{display:flex; gap:8px; margin:10px 0;}
+  .mood-row button{font-size:1.5rem; background:transparent; border:2px solid transparent; border-radius:10px; padding:5px 8px; cursor:pointer;}
+  .mood-row button.sel{border-color:var(--accent); background:#eef1fa;}
+  .journal-entry{border-left:4px solid var(--accent); padding:10px 14px; background:#f7f9fd; border-radius:0 10px 10px 0; margin-top:10px;}
+  .journal-entry .je-date{font-weight:700; font-size:.85rem;}
+  .journal-entry .je-text{font-size:.9rem; margin-top:4px; white-space:pre-wrap; color:#333c52;}
+  .task-item{display:flex; align-items:flex-start; gap:10px; background:#f7f9fd; border-radius:10px; padding:11px 13px; margin-top:8px;}
+  .task-item input[type=checkbox]{width:19px; height:19px; margin-top:2px; accent-color:var(--accent2); cursor:pointer;}
+  .task-item.done .t-text{text-decoration:line-through; color:var(--muted);}
+  .task-item .t-text{font-size:.93rem; font-weight:500;}
+  .task-item .t-due{font-size:.78rem; color:var(--muted); margin-top:2px;}
+  .task-item .t-due.overdue{color:var(--danger); font-weight:700;}
+  .task-item .t-due .bell{margin-left:4px;}
+  .task-item .spacer{flex:1;}
+  .seg{display:inline-flex; background:#eef1fa; border-radius:10px; padding:4px; gap:2px;}
+  .seg button{border:none; background:transparent; padding:7px 16px; border-radius:8px; font-weight:600; font-size:.86rem; cursor:pointer; color:var(--muted);}
+  .seg button.active{background:#fff; color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.12);}
+  .chart-wrap{margin-top:16px; overflow-x:auto;}
+  .stats-line{display:flex; gap:22px; flex-wrap:wrap; margin-top:14px;}
+  .stats-line .s b{display:block; font-size:1.25rem;}
+  .stats-line .s span{font-size:.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px;}
+  .hidden{display:none;}
+  .full-width{grid-column:1 / -1;}
+  .empty{color:var(--muted); font-size:.86rem; font-style:italic; margin-top:10px;}
+  .pill{font-size:.7rem; font-weight:700; padding:3px 9px; border-radius:999px; background:#eef1fa; color:var(--muted); text-transform:uppercase; letter-spacing:.4px;}
+  .summary-strip{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-bottom:18px;}
+  .summary-strip .mini{background:linear-gradient(135deg,var(--g1,#4f6ef7),var(--g2,#7a5cf0)); color:#fff; border-radius:12px; box-shadow:var(--shadow); padding:12px 14px; text-align:center;}
+  .summary-strip .mini b{display:block; font-size:1.15rem;}
+  .summary-strip .mini span{font-size:.72rem; color:rgba(255,255,255,.88); text-transform:uppercase; letter-spacing:.4px;}
+  .card.tint{border-top:5px solid var(--tc,var(--accent));}
+  .card.tint .stat-big{color:var(--tc);}
+  .c-steps{--tc:#4f6ef7; background:linear-gradient(165deg,#eef1ff,#ffffff 60%);}
+  .c-water{--tc:#1d9fd1; background:linear-gradient(165deg,#e4f5fd,#ffffff 60%);}
+  .c-weight{--tc:#d6458f; background:linear-gradient(165deg,#fdeaf4,#ffffff 60%);}
+  .c-diet{--tc:#e8743b; background:linear-gradient(165deg,#fdeee2,#ffffff 60%);}
+  .c-ex{--tc:#16a06c; background:linear-gradient(165deg,#e3f7ee,#ffffff 60%);}
+  .c-study{--tc:#9a5cf0; background:linear-gradient(165deg,#f1e9fe,#ffffff 60%);}
+  .c-goals{--tc:#7a5cf0; background:linear-gradient(165deg,#efeafd,#ffffff 60%);}
+  .c-sync{--tc:#13a4a4; background:linear-gradient(165deg,#e2f6f6,#ffffff 60%);}
+  .c-journal{--tc:#f0a202; background:linear-gradient(165deg,#fef4dd,#ffffff 60%);}
+  .c-period{--tc:#e84393; background:linear-gradient(165deg,#fde7f1,#ffffff 60%);}
+  .c-tasks{--tc:#22b07d; background:linear-gradient(165deg,#e5f7f0,#ffffff 60%);}
+  .flow-chip.sel,.sym-chip.sel{background:var(--tc,#e84393); color:#fff;}
+  input[type=range]{accent-color:#e84393; width:180px;}
+  footer{position:fixed; bottom:0; left:0; right:0; text-align:center; font-size:.75rem; color:var(--muted); padding:8px; background:linear-gradient(transparent,var(--bg) 40%); pointer-events:none;}
+  @media (max-width:640px){ header h1{font-size:1.1rem;} .stat-big{font-size:1.6rem;} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌿 LifeTracker</h1>
+  <div class="date-nav">
+    <button onclick="shiftDay(-1)" title="Previous day">‹</button>
+    <input type="date" id="datePicker" onchange="setDate(this.value)">
+    <button onclick="shiftDay(1)" title="Next day">›</button>
+    <button onclick="setDate(todayStr())" title="Jump to today" style="width:auto;padding:0 12px;font-size:.82rem;font-weight:600;">Today</button>
+  </div>
+</header>
+
+<nav>
+  <button id="nav-today" class="active" onclick="showTab('today')">📋 Daily Log</button>
+  <button id="nav-journal" onclick="showTab('journal')">📓 Journal</button>
+  <button id="nav-tasks" onclick="showTab('tasks')">✅ Tasks</button>
+  <button id="nav-progress" onclick="showTab('progress')">📈 Progress</button>
+</nav>
+
+<main>
+
+<!-- ============ DAILY LOG TAB ============ -->
+<section id="tab-today">
+  <div class="summary-strip" id="summaryStrip"></div>
+  <div class="grid">
+
+    <div class="card tint c-steps">
+      <h2><span class="icon">👟</span> Steps <span class="pill" id="stepsGoalPill"></span></h2>
+      <div class="stat-big" id="stepsVal">0</div>
+      <div class="stat-sub">goal: <span id="stepsGoalTxt"></span> steps</div>
+      <div class="progress-bar"><div id="stepsBar" style="background:var(--accent);width:0%"></div></div>
+      <div class="row" style="margin-top:12px;">
+        <input type="number" id="stepsInput" placeholder="add steps" min="0">
+        <button class="btn" onclick="addSteps()">Add</button>
+        <button class="btn ghost" onclick="setSteps()">Set total</button>
+      </div>
+      <div class="quick-chips">
+        <button class="chip" onclick="quickSteps(500)">+500</button>
+        <button class="chip" onclick="quickSteps(1000)">+1,000</button>
+        <button class="chip" onclick="quickSteps(2500)">+2,500</button>
+        <button class="chip" onclick="quickSteps(5000)">+5,000</button>
+      </div>
+    </div>
+
+    <div class="card tint c-water">
+      <h2><span class="icon">💧</span> Water Intake</h2>
+      <div class="stat-big"><span id="waterVal">0</span> <span style="font-size:1rem;font-weight:500;color:var(--muted)">/ <span id="waterGoalTxt"></span> glasses</span></div>
+      <div class="stat-sub" id="waterMl"></div>
+      <div class="water-glasses" id="waterGlasses"></div>
+      <div class="row" style="margin-top:12px;">
+        <button class="icon-btn" onclick="addWater(-1)">−</button>
+        <button class="icon-btn" onclick="addWater(1)">+</button>
+        <span class="stat-sub">1 glass ≈ 250 ml</span>
+      </div>
+    </div>
+
+    <div class="card tint c-weight">
+      <h2><span class="icon">⚖️</span> Weight</h2>
+      <div class="stat-big"><span id="weightVal">—</span> <span style="font-size:1rem;font-weight:500;color:var(--muted)">kg</span></div>
+      <div class="stat-sub" id="weightTrend"></div>
+      <div class="row" style="margin-top:12px;">
+        <input type="number" id="weightInput" placeholder="kg" step="0.1" min="0">
+        <button class="btn" onclick="setWeight()">Log weight</button>
+      </div>
+    </div>
+
+    <div class="card tint c-diet">
+      <h2><span class="icon">🍽️</span> Diet &amp; Calories <span class="pill" id="calPill"></span></h2>
+      <div class="stat-big"><span id="calVal">0</span> <span style="font-size:1rem;font-weight:500;color:var(--muted)">/ <span id="calGoalTxt"></span> kcal</span></div>
+      <div class="progress-bar"><div id="calBar" style="background:var(--warn);width:0%"></div></div>
+      <div class="row" style="margin-top:12px;">
+        <select id="mealType">
+          <option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option>
+        </select>
+        <input type="text" id="foodInput" placeholder="food item" style="flex:1;min-width:130px;">
+        <input type="number" id="foodCal" placeholder="kcal" min="0" style="width:90px;">
+        <button class="btn" onclick="addFood()">Add</button>
+      </div>
+      <ul class="log-list" id="dietList"></ul>
+    </div>
+
+    <div class="card tint c-ex">
+      <h2><span class="icon">🏋️</span> Exercise</h2>
+      <div class="stat-big"><span id="exVal">0</span> <span style="font-size:1rem;font-weight:500;color:var(--muted)">min</span></div>
+      <div class="stat-sub"><span id="exCount">0</span> activities today</div>
+      <div class="row" style="margin-top:12px;">
+        <input type="text" id="exInput" placeholder="activity (e.g. running)" style="flex:1;min-width:130px;">
+        <input type="number" id="exMin" placeholder="min" min="0" style="width:80px;">
+        <button class="btn green" onclick="addExercise()">Add</button>
+      </div>
+      <ul class="log-list" id="exList"></ul>
+    </div>
+
+    <div class="card full-width tint c-goals">
+      <h2><span class="icon">🎯</span> Daily Goals</h2>
+      <div class="row">
+        <label>Steps <input type="number" id="goalSteps" min="0"></label>
+        <label>Calories (kcal) <input type="number" id="goalCal" min="0"></label>
+        <label>Water (glasses) <input type="number" id="goalWater" min="0"></label>
+        <button class="btn ghost" onclick="saveGoals()">Save goals</button>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <span class="pill">Data</span>
+        <button class="btn green small" onclick="exportCSV()">📊 Download CSV (tracker data)</button>
+        <button class="btn ghost small" onclick="exportData()">⬇️ Export backup</button>
+        <button class="btn ghost small" onclick="document.getElementById('importFile').click()">⬆️ Import backup</button>
+        <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(this)">
+      </div>
+    </div>
+
+    <div class="card full-width tint c-sync">
+      <h2><span class="icon">☁️</span> Cloud Database Sync</h2>
+      <p class="stat-sub" style="margin-bottom:10px;">Stores your data in your own free Firebase database, so it syncs between phone and PC. Paste your database URL, pick a secret sync key (like a password — same on every device), and turn on auto-sync.</p>
+      <div class="row">
+        <input type="text" id="syncUrl" placeholder="https://your-project-default-rtdb.firebaseio.com" style="flex:2;min-width:240px;">
+        <input type="text" id="syncKey" placeholder="secret sync key" style="flex:1;min-width:140px;">
+        <label style="font-size:.85rem;display:flex;align-items:center;gap:5px;">
+          <input type="checkbox" id="syncAuto" style="width:16px;height:16px;"> auto-sync
+        </label>
+        <button class="btn" onclick="saveSyncConfig()">Save settings</button>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn green small" onclick="cloudSave(true)">⬆️ Save to cloud now</button>
+        <button class="btn ghost small" onclick="cloudLoad(true)">⬇️ Load from cloud</button>
+        <span class="stat-sub" id="syncStatus"></span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ JOURNAL TAB ============ -->
+<section id="tab-journal" class="hidden">
+  <div class="grid">
+    <div class="card full-width tint c-journal">
+      <h2><span class="icon">📓</span> Journal — <span id="journalDateLabel"></span></h2>
+      <div class="mood-row" id="moodRow">
+        <button data-mood="😞" onclick="setMood('😞')">😞</button>
+        <button data-mood="😐" onclick="setMood('😐')">😐</button>
+        <button data-mood="🙂" onclick="setMood('🙂')">🙂</button>
+        <button data-mood="😄" onclick="setMood('😄')">😄</button>
+        <button data-mood="🤩" onclick="setMood('🤩')">🤩</button>
+      </div>
+      <textarea id="journalText" rows="8" placeholder="How was your day? What happened, what did you learn, what are you grateful for…"></textarea>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn" onclick="saveJournal()">Save entry</button>
+        <span class="stat-sub" id="journalSavedMsg"></span>
+      </div>
+    </div>
+    <div class="card full-width tint c-period">
+      <h2><span class="icon">🌸</span> Period &amp; Health — <span id="phDateLabel"></span></h2>
+      <div class="row">
+        <span class="pill">Period</span>
+        <div class="quick-chips" id="flowChips" style="margin-top:0;"></div>
+      </div>
+      <p class="stat-sub" id="cycleInfo" style="margin-top:8px;"></p>
+      <div class="row" style="margin-top:14px; align-items:flex-start;">
+        <span class="pill" style="margin-top:6px;">Symptoms</span>
+        <div class="quick-chips" id="symChips" style="margin-top:0; flex:1;"></div>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <span class="pill">Overall health</span>
+        <input type="range" id="healthRange" min="1" max="10" step="1" value="5" oninput="setHealth(this.value)">
+        <b id="healthLabel">not set</b>
+      </div>
+    </div>
+
+    <div class="card full-width tint c-journal">
+      <h2><span class="icon">🕰️</span> Past Entries</h2>
+      <div id="journalHistory"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TASKS TAB ============ -->
+<section id="tab-tasks" class="hidden">
+  <div class="grid">
+    <div class="card full-width tint c-tasks">
+      <h2><span class="icon">✅</span> Tasks &amp; Reminders</h2>
+      <div class="row">
+        <input type="text" id="taskInput" placeholder="what needs doing?" style="flex:1;min-width:180px;">
+        <input type="datetime-local" id="taskDue" title="due date & time (optional)">
+        <label style="font-size:.85rem;display:flex;align-items:center;gap:5px;">
+          <input type="checkbox" id="taskRemind" style="width:16px;height:16px;"> 🔔 remind me
+        </label>
+        <button class="btn" onclick="addTask()">Add task</button>
+      </div>
+      <p class="stat-sub" style="margin-top:8px;" id="notifStatus"></p>
+      <div id="taskListPending"></div>
+      <h2 style="margin-top:22px;"><span class="icon">🏁</span> Completed</h2>
+      <div id="taskListDone"></div>
+      <div class="row" style="margin-top:14px;">
+        <button class="btn ghost small" onclick="clearDoneTasks()">Clear completed</button>
+      </div>
+    </div>
+
+    <div class="card full-width tint c-study">
+      <h2><span class="icon">📚</span> Study Topics — <span id="studyDateLabel"></span></h2>
+      <div class="stat-big"><span id="studyVal">0</span> <span style="font-size:1rem;font-weight:500;color:var(--muted)">min</span></div>
+      <div class="stat-sub"><span id="studyCount">0</span> topics this day</div>
+      <div class="row" style="margin-top:12px;">
+        <input type="text" id="studyInput" placeholder="topic (e.g. DSA, Spanish)" style="flex:1;min-width:130px;">
+        <input type="number" id="studyMin" placeholder="min" min="0" style="width:80px;">
+        <button class="btn green" onclick="addStudy()">Add</button>
+      </div>
+      <ul class="log-list" id="studyList"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROGRESS TAB ============ -->
+<section id="tab-progress" class="hidden">
+  <div class="card full-width">
+    <h2><span class="icon">📈</span> Progress</h2>
+    <div class="row" style="justify-content:space-between;">
+      <div class="seg" id="rangeSeg">
+        <button data-range="day" class="active" onclick="setRange('day')">Daily</button>
+        <button data-range="week" onclick="setRange('week')">Weekly</button>
+        <button data-range="month" onclick="setRange('month')">Monthly</button>
+      </div>
+      <select id="metricSel" onchange="renderProgress()">
+        <option value="steps">👟 Steps</option>
+        <option value="calories">🍽️ Calories</option>
+        <option value="water">💧 Water (glasses)</option>
+        <option value="exercise">🏋️ Exercise (min)</option>
+        <option value="study">📚 Study (min)</option>
+        <option value="weight">⚖️ Weight (kg)</option>
+        <option value="health">💗 Overall health (/10)</option>
+        <option value="tasks">✅ Tasks completed</option>
+      </select>
+    </div>
+    <div class="chart-wrap" id="chartWrap"></div>
+    <div class="stats-line" id="progressStats"></div>
+  </div>
+</section>
+
+</main>
+
+<footer>All data is stored locally in your browser (localStorage). Export it anytime from the console: <code>copy(localStorage.lifetracker)</code></footer>
+
+<script>
+"use strict";
+/* ================= STORAGE ================= */
+const KEY = "lifetracker";
+let store = load();
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(s && s.days){
+      if(s.goals && s.goals.water===8) s.goals.water = 12; // migrate old default goal
+      return s;
+    }
+  }catch(e){}
+  return { days:{}, tasks:[], goals:{steps:8000, calories:2000, water:12} };
+}
+let syncTimer = null;
+function save(){
+  store.meta = { updated: new Date().toISOString() };
+  localStorage.setItem(KEY, JSON.stringify(store));
+  // debounce auto-sync so rapid taps result in one cloud write
+  if(syncCfg.auto && syncEndpoint()){ clearTimeout(syncTimer); syncTimer = setTimeout(()=>cloudSave(false), 1500); }
+}
+
+function todayStr(){ const d=new Date(); return localISO(d); }
+function localISO(d){
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+let currentDate = todayStr();
+
+function getDay(ds){
+  if(!store.days[ds]) store.days[ds] = { steps:0, water:0, weight:null, diet:[], exercise:[], study:[], journal:"", mood:"", period:null, symptoms:[], health:null };
+  const d = store.days[ds];
+  // backfill fields for old records
+  d.diet = d.diet||[]; d.exercise = d.exercise||[]; d.study = d.study||[]; d.symptoms = d.symptoms||[];
+  return d;
+}
+function dayCalories(d){ return d.diet.reduce((s,f)=>s+(+f.cal||0),0); }
+function dayExMin(d){ return d.exercise.reduce((s,e)=>s+(+e.min||0),0); }
+function dayStudyMin(d){ return d.study.reduce((s,e)=>s+(+e.min||0),0); }
+
+/* ================= DATE NAV ================= */
+function setDate(ds){
+  if(!ds) return;
+  currentDate = ds;
+  document.getElementById("datePicker").value = ds;
+  renderAll();
+}
+function shiftDay(n){
+  const d = new Date(currentDate+"T12:00:00");
+  d.setDate(d.getDate()+n);
+  setDate(localISO(d));
+}
+
+/* ================= TABS ================= */
+let activeTab = "today";
+function showTab(t){
+  activeTab = t;
+  ["today","journal","tasks","progress"].forEach(x=>{
+    document.getElementById("tab-"+x).classList.toggle("hidden", x!==t);
+    document.getElementById("nav-"+x).classList.toggle("active", x===t);
+  });
+  renderAll();
+}
+
+/* ================= DAILY LOG ================= */
+function fmtN(n){ return (+n||0).toLocaleString(); }
+
+function renderToday(){
+  const d = getDay(currentDate);
+  const g = store.goals;
+  // summary strip
+  document.getElementById("summaryStrip").innerHTML = [
+    ["👟", fmtN(d.steps), "steps", "#4f6ef7", "#7a8cf9"],
+    ["🍽️", fmtN(dayCalories(d)), "kcal", "#e8743b", "#f0a202"],
+    ["💧", d.water, "glasses", "#1d9fd1", "#43c6f0"],
+    ["🏋️", dayExMin(d), "ex min", "#16a06c", "#3ecf8e"],
+    ["📚", dayStudyMin(d), "study min", "#9a5cf0", "#bf8cf7"],
+    ["⚖️", d.weight!=null?d.weight:"—", "kg", "#d6458f", "#f06eb5"],
+    ["💗", d.health!=null?d.health+"/10":"—", "health", "#e84393", "#fb7bb8"]
+  ].map(([i,v,l,g1,g2])=>`<div class="mini" style="--g1:${g1};--g2:${g2}"><b>${i} ${v}</b><span>${l}</span></div>`).join("");
+
+  // steps
+  document.getElementById("stepsVal").textContent = fmtN(d.steps);
+  document.getElementById("stepsGoalTxt").textContent = fmtN(g.steps);
+  const sp = Math.min(100, g.steps? d.steps/g.steps*100 : 0);
+  document.getElementById("stepsBar").style.width = sp+"%";
+  document.getElementById("stepsGoalPill").textContent = sp>=100 ? "goal hit! 🎉" : Math.round(sp)+"%";
+
+  // water
+  document.getElementById("waterVal").textContent = d.water;
+  document.getElementById("waterGoalTxt").textContent = g.water;
+  document.getElementById("waterMl").textContent = "≈ "+(d.water*250).toLocaleString()+" ml";
+  const wg = document.getElementById("waterGlasses");
+  const total = Math.max(g.water, d.water);
+  wg.innerHTML = "";
+  for(let i=0;i<total;i++){
+    const b = document.createElement("button");
+    b.className = "glass"+(i<d.water?" full":"");
+    b.title = "set "+(i+1)+" glasses";
+    b.onclick = ()=>{ d.water = (d.water===i+1)? i : i+1; save(); renderToday(); };
+    wg.appendChild(b);
+  }
+
+  // weight
+  document.getElementById("weightVal").textContent = d.weight!=null ? d.weight : "—";
+  document.getElementById("weightTrend").textContent = weightTrendText();
+
+  // calories / diet
+  const cals = dayCalories(d);
+  document.getElementById("calVal").textContent = fmtN(cals);
+  document.getElementById("calGoalTxt").textContent = fmtN(g.calories);
+  const cp = Math.min(100, g.calories? cals/g.calories*100 : 0);
+  document.getElementById("calBar").style.width = cp+"%";
+  document.getElementById("calBar").style.background = cals>g.calories ? "var(--danger)" : "var(--warn)";
+  document.getElementById("calPill").textContent = Math.round(cp)+"%";
+  document.getElementById("dietList").innerHTML = d.diet.map((f,i)=>
+    `<li><span><b>${esc(f.name)}</b> <span class="meta">· ${esc(f.meal)}</span></span>
+     <span class="row">${fmtN(f.cal)} kcal <button class="del" onclick="delItem('diet',${i})">✕</button></span></li>`
+  ).join("") || `<p class="empty">Nothing logged yet — add your first meal above.</p>`;
+
+  // exercise
+  document.getElementById("exVal").textContent = dayExMin(d);
+  document.getElementById("exCount").textContent = d.exercise.length;
+  document.getElementById("exList").innerHTML = d.exercise.map((e,i)=>
+    `<li><b>${esc(e.name)}</b><span class="row">${e.min} min <button class="del" onclick="delItem('exercise',${i})">✕</button></span></li>`
+  ).join("") || `<p class="empty">No exercise logged yet.</p>`;
+
+  // goals form
+  document.getElementById("goalSteps").value = g.steps;
+  document.getElementById("goalCal").value = g.calories;
+  document.getElementById("goalWater").value = g.water;
+}
+
+function weightTrendText(){
+  // compare with most recent earlier weight
+  const cur = getDay(currentDate).weight;
+  if(cur==null) return "tap below to log today's weight";
+  const dates = Object.keys(store.days).filter(ds=>ds<currentDate && store.days[ds].weight!=null).sort();
+  if(!dates.length) return "first weight entry 📌";
+  const prev = store.days[dates[dates.length-1]].weight;
+  const diff = +(cur-prev).toFixed(1);
+  if(diff===0) return "no change since "+dates[dates.length-1];
+  return (diff>0?"▲ +":"▼ ")+diff+" kg since "+dates[dates.length-1];
+}
+
+function addSteps(){
+  const v = +document.getElementById("stepsInput").value;
+  if(v>0){ getDay(currentDate).steps += v; save(); }
+  document.getElementById("stepsInput").value=""; renderToday();
+}
+function setSteps(){
+  const v = +document.getElementById("stepsInput").value;
+  if(v>=0 && document.getElementById("stepsInput").value!==""){ getDay(currentDate).steps = v; save(); }
+  document.getElementById("stepsInput").value=""; renderToday();
+}
+function quickSteps(n){ getDay(currentDate).steps += n; save(); renderToday(); }
+function addWater(n){ const d=getDay(currentDate); d.water = Math.max(0, d.water+n); save(); renderToday(); }
+function setWeight(){
+  const v = parseFloat(document.getElementById("weightInput").value);
+  if(!isNaN(v) && v>0){ getDay(currentDate).weight = v; save(); }
+  document.getElementById("weightInput").value=""; renderToday();
+}
+function addFood(){
+  const name = document.getElementById("foodInput").value.trim();
+  const cal = +document.getElementById("foodCal").value||0;
+  const meal = document.getElementById("mealType").value;
+  if(!name) return;
+  getDay(currentDate).diet.push({name, cal, meal}); save();
+  document.getElementById("foodInput").value=""; document.getElementById("foodCal").value="";
+  renderToday();
+}
+function addExercise(){
+  const name = document.getElementById("exInput").value.trim();
+  const min = +document.getElementById("exMin").value||0;
+  if(!name) return;
+  getDay(currentDate).exercise.push({name, min}); save();
+  document.getElementById("exInput").value=""; document.getElementById("exMin").value="";
+  renderToday();
+}
+function addStudy(){
+  const name = document.getElementById("studyInput").value.trim();
+  const min = +document.getElementById("studyMin").value||0;
+  if(!name) return;
+  getDay(currentDate).study.push({name, min}); save();
+  document.getElementById("studyInput").value=""; document.getElementById("studyMin").value="";
+  renderTasks();
+}
+function delItem(list, i){
+  getDay(currentDate)[list].splice(i,1); save(); renderAll();
+}
+function saveGoals(){
+  store.goals.steps = +document.getElementById("goalSteps").value||0;
+  store.goals.calories = +document.getElementById("goalCal").value||0;
+  store.goals.water = +document.getElementById("goalWater").value||0;
+  save(); renderToday();
+}
+
+/* ================= JOURNAL ================= */
+function renderJournal(){
+  const d = getDay(currentDate);
+  document.getElementById("journalDateLabel").textContent = prettyDate(currentDate);
+  document.getElementById("journalText").value = d.journal||"";
+  document.querySelectorAll("#moodRow button").forEach(b=>b.classList.toggle("sel", b.dataset.mood===d.mood));
+  document.getElementById("journalSavedMsg").textContent = "";
+  renderPeriodHealth();
+  // history
+  const entries = Object.keys(store.days)
+    .filter(ds => (store.days[ds].journal||"").trim() && ds!==currentDate)
+    .sort().reverse().slice(0,30);
+  document.getElementById("journalHistory").innerHTML = entries.map(ds=>{
+    const e = store.days[ds];
+    return `<div class="journal-entry">
+      <div class="je-date">${e.mood||""} ${prettyDate(ds)} <button class="btn ghost small" onclick="setDate('${ds}');showTab('journal')" style="margin-left:8px;">open</button></div>
+      <div class="je-text">${esc(e.journal).slice(0,400)}${e.journal.length>400?"…":""}</div>
+    </div>`;
+  }).join("") || `<p class="empty">No past entries yet. Your journal history will appear here.</p>`;
+}
+/* --- Period & overall health --- */
+const SYMPTOMS = ["cramps","headache","bloating","fatigue","mood swings","back pain","nausea","acne","cravings","insomnia"];
+function renderPeriodHealth(){
+  const d = getDay(currentDate);
+  document.getElementById("phDateLabel").textContent = prettyDate(currentDate);
+  document.getElementById("flowChips").innerHTML =
+    `<button class="chip flow-chip ${!d.period?'sel':''}" onclick="setFlow('')">no period</button>` +
+    ["light","medium","heavy"].map(f=>
+      `<button class="chip flow-chip ${d.period===f?'sel':''}" onclick="setFlow('${f}')">${f}</button>`).join("");
+  document.getElementById("cycleInfo").textContent = cycleInfoText();
+  document.getElementById("symChips").innerHTML = SYMPTOMS.map(s=>
+    `<button class="chip sym-chip ${d.symptoms.includes(s)?'sel':''}" onclick="toggleSymptom('${s}')">${s}</button>`).join("");
+  document.getElementById("healthRange").value = d.health!=null ? d.health : 5;
+  document.getElementById("healthLabel").textContent = d.health!=null ? d.health+"/10 "+healthEmoji(d.health) : "not set";
+}
+function healthEmoji(v){ return v>=8 ? "😄" : v>=6 ? "🙂" : v>=4 ? "😐" : "🤒"; }
+function setFlow(f){
+  const d = getDay(currentDate);
+  d.period = (!f || d.period===f) ? null : f;
+  save(); renderPeriodHealth();
+}
+function toggleSymptom(s){
+  const d = getDay(currentDate);
+  const i = d.symptoms.indexOf(s);
+  if(i>=0) d.symptoms.splice(i,1); else d.symptoms.push(s);
+  save(); renderPeriodHealth();
+}
+function setHealth(v){
+  const d = getDay(currentDate);
+  d.health = +v;
+  save();
+  document.getElementById("healthLabel").textContent = d.health+"/10 "+healthEmoji(d.health);
+}
+function periodStarts(){
+  // a "start" is a period day whose previous day was not a period day
+  return Object.keys(store.days).filter(ds=>store.days[ds].period).sort().filter(ds=>{
+    const prev = new Date(ds+"T12:00:00"); prev.setDate(prev.getDate()-1);
+    const p = store.days[localISO(prev)];
+    return !(p && p.period);
+  });
+}
+function cycleInfoText(){
+  const starts = periodStarts();
+  if(!starts.length) return "Mark period days above and cycle-day + next-period predictions will appear here.";
+  const lastStart = starts.filter(ds=>ds<=currentDate).pop();
+  let txt = "";
+  if(lastStart){
+    const dayN = Math.round((new Date(currentDate+"T12:00:00") - new Date(lastStart+"T12:00:00"))/86400000)+1;
+    txt += "Cycle day "+dayN;
+  }
+  let cycleLen = 28, estimated = true;
+  if(starts.length>1){
+    let sum = 0;
+    for(let i=1;i<starts.length;i++) sum += (new Date(starts[i]+"T12:00:00") - new Date(starts[i-1]+"T12:00:00"))/86400000;
+    cycleLen = Math.round(sum/(starts.length-1)); estimated = false;
+  }
+  if(lastStart){
+    const next = new Date(lastStart+"T12:00:00"); next.setDate(next.getDate()+cycleLen);
+    txt += " · avg cycle "+cycleLen+" days"+(estimated?" (default until 2+ cycles logged)":"");
+    txt += " · next period expected ~"+next.toLocaleDateString(undefined,{month:"short",day:"numeric"});
+  }
+  return txt;
+}
+
+function setMood(m){
+  const d = getDay(currentDate);
+  d.mood = (d.mood===m)? "" : m;
+  save(); renderJournal();
+}
+function saveJournal(){
+  getDay(currentDate).journal = document.getElementById("journalText").value;
+  save();
+  renderJournal();
+  document.getElementById("journalSavedMsg").textContent = "Saved ✓ "+new Date().toLocaleTimeString();
+}
+function prettyDate(ds){
+  return new Date(ds+"T12:00:00").toLocaleDateString(undefined,{weekday:"short", year:"numeric", month:"short", day:"numeric"});
+}
+
+/* ================= TASKS ================= */
+function addTask(){
+  const text = document.getElementById("taskInput").value.trim();
+  if(!text) return;
+  const due = document.getElementById("taskDue").value || null;
+  const remind = document.getElementById("taskRemind").checked;
+  store.tasks.push({ id:Date.now()+Math.random().toString(36).slice(2), text, due, remind, done:false, doneAt:null, notified:false, created:new Date().toISOString() });
+  save();
+  document.getElementById("taskInput").value=""; document.getElementById("taskDue").value=""; document.getElementById("taskRemind").checked=false;
+  if(remind) requestNotifPermission();
+  renderTasks();
+}
+function toggleTask(id){
+  const t = store.tasks.find(t=>t.id===id); if(!t) return;
+  t.done = !t.done;
+  t.doneAt = t.done ? new Date().toISOString() : null;
+  save(); renderTasks();
+}
+function delTask(id){
+  store.tasks = store.tasks.filter(t=>t.id!==id); save(); renderTasks();
+}
+function clearDoneTasks(){
+  store.tasks = store.tasks.filter(t=>!t.done); save(); renderTasks();
+}
+function taskHTML(t){
+  let dueTxt = "";
+  if(t.due){
+    const overdue = !t.done && new Date(t.due) < new Date();
+    dueTxt = `<div class="t-due ${overdue?'overdue':''}">${overdue?'⚠️ overdue · ':''}due ${new Date(t.due).toLocaleString(undefined,{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}${t.remind?'<span class="bell">🔔</span>':''}</div>`;
+  } else if(t.remind){ dueTxt = `<div class="t-due">🔔 reminder set</div>`; }
+  return `<div class="task-item ${t.done?'done':''}">
+    <input type="checkbox" ${t.done?"checked":""} onchange="toggleTask('${t.id}')">
+    <div><div class="t-text">${esc(t.text)}</div>${dueTxt}</div>
+    <div class="spacer"></div>
+    <button class="del" style="border:none;background:transparent;color:var(--danger);cursor:pointer;font-size:1rem;" onclick="delTask('${t.id}')">✕</button>
+  </div>`;
+}
+function renderTasks(){
+  const pending = store.tasks.filter(t=>!t.done).sort((a,b)=>(a.due||"9999") < (b.due||"9999") ? -1 : 1);
+  const done = store.tasks.filter(t=>t.done).sort((a,b)=>(b.doneAt||"") < (a.doneAt||"") ? -1 : 1);
+  document.getElementById("taskListPending").innerHTML = pending.map(taskHTML).join("") || `<p class="empty">No open tasks — add one above. 🎉</p>`;
+  document.getElementById("taskListDone").innerHTML = done.map(taskHTML).join("") || `<p class="empty">Nothing completed yet.</p>`;
+  updateNotifStatus();
+  // study topics (logged against the selected date)
+  const d = getDay(currentDate);
+  document.getElementById("studyDateLabel").textContent = prettyDate(currentDate);
+  document.getElementById("studyVal").textContent = dayStudyMin(d);
+  document.getElementById("studyCount").textContent = d.study.length;
+  document.getElementById("studyList").innerHTML = d.study.map((e,i)=>
+    `<li><b>${esc(e.name)}</b><span class="row">${e.min} min <button class="del" onclick="delItem('study',${i})">✕</button></span></li>`
+  ).join("") || `<p class="empty">No study topics logged yet.</p>`;
+}
+function updateNotifStatus(){
+  const el = document.getElementById("notifStatus");
+  if(!("Notification" in window)){ el.textContent = "🔕 This browser doesn't support notifications; overdue tasks are highlighted instead."; return; }
+  if(Notification.permission==="granted") el.textContent = "🔔 Reminders will pop up as notifications while this page is open.";
+  else if(Notification.permission==="denied") el.textContent = "🔕 Notifications blocked in browser settings; overdue tasks are highlighted in red instead.";
+  else el.innerHTML = `🔔 <a href="#" onclick="requestNotifPermission();return false;">Enable notifications</a> to get reminder pop-ups (works while this page is open).`;
+}
+function requestNotifPermission(){
+  if("Notification" in window && Notification.permission==="default")
+    Notification.requestPermission().then(updateNotifStatus);
+}
+function checkReminders(){
+  if(!("Notification" in window) || Notification.permission!=="granted") return;
+  const now = new Date();
+  let changed = false;
+  store.tasks.forEach(t=>{
+    if(t.remind && t.due && !t.done && !t.notified && new Date(t.due) <= now){
+      try{ new Notification("⏰ LifeTracker reminder", { body:t.text }); }catch(e){}
+      t.notified = true; changed = true;
+    }
+  });
+  if(changed){ save(); if(activeTab==="tasks") renderTasks(); }
+}
+setInterval(checkReminders, 30000);
+
+/* ================= PROGRESS ================= */
+let range = "day";
+function setRange(r){
+  range = r;
+  document.querySelectorAll("#rangeSeg button").forEach(b=>b.classList.toggle("active", b.dataset.range===r));
+  renderProgress();
+}
+function metricValue(ds, metric){
+  const d = store.days[ds];
+  if(metric==="tasks"){
+    return store.tasks.filter(t=>t.done && t.doneAt && localISO(new Date(t.doneAt))===ds).length;
+  }
+  if(!d) return (metric==="weight"||metric==="health") ? null : 0;
+  switch(metric){
+    case "steps": return +d.steps||0;
+    case "calories": return dayCalories(d);
+    case "water": return +d.water||0;
+    case "exercise": return dayExMin(d);
+    case "study": return dayStudyMin(d);
+    case "weight": return d.weight!=null ? +d.weight : null;
+    case "health": return d.health!=null ? +d.health : null;
+  }
+  return 0;
+}
+function buildBuckets(metric){
+  const buckets = []; // {label, value, isAvg}
+  const today = new Date(currentDate+"T12:00:00");
+  const isWeightLike = (metric==="weight"||metric==="health"); // averaged per period, not summed
+  if(range==="day"){
+    for(let i=13;i>=0;i--){
+      const d = new Date(today); d.setDate(d.getDate()-i);
+      const ds = localISO(d);
+      buckets.push({ label:d.toLocaleDateString(undefined,{day:"numeric",month:"short"}), value:metricValue(ds,metric), n:1, isToday:ds===todayStr() });
+    }
+  } else if(range==="week"){
+    // last 8 weeks, Monday-start
+    const monday = new Date(today);
+    monday.setDate(monday.getDate() - ((monday.getDay()+6)%7));
+    for(let w=7;w>=0;w--){
+      const start = new Date(monday); start.setDate(start.getDate()-w*7);
+      let sum=0, n=0;
+      for(let i=0;i<7;i++){
+        const d = new Date(start); d.setDate(d.getDate()+i);
+        const v = metricValue(localISO(d), metric);
+        if(v!=null && (!isWeightLike || v>0)){ sum+=v; n++; }
+      }
+      const value = isWeightLike ? (n? +(sum/n).toFixed(1) : null) : sum;
+      buckets.push({ label:start.toLocaleDateString(undefined,{day:"numeric",month:"short"}), value, n });
+    }
+  } else { // month — last 6 months
+    for(let m=5;m>=0;m--){
+      const first = new Date(today.getFullYear(), today.getMonth()-m, 1);
+      const last = new Date(today.getFullYear(), today.getMonth()-m+1, 0);
+      let sum=0, n=0;
+      for(let d=new Date(first); d<=last; d.setDate(d.getDate()+1)){
+        const v = metricValue(localISO(d), metric);
+        if(v!=null && (!isWeightLike || v>0)){ sum+=v; n++; }
+      }
+      const value = isWeightLike ? (n? +(sum/n).toFixed(1) : null) : sum;
+      buckets.push({ label:first.toLocaleDateString(undefined,{month:"short", year:"2-digit"}), value, n });
+    }
+  }
+  return buckets;
+}
+function renderProgress(){
+  const metric = document.getElementById("metricSel").value;
+  const buckets = buildBuckets(metric);
+  const vals = buckets.map(b=>b.value).filter(v=>v!=null);
+  const max = Math.max(1, ...vals);
+  const W = Math.max(640, buckets.length*70), H = 280, padB = 36, padT = 24;
+  const bw = Math.min(46, (W-40)/buckets.length*0.62);
+  const colors = {steps:"#4f6ef7", calories:"#e8743b", water:"#2da8d8", exercise:"#22b07d", study:"#9a5cf0", weight:"#d6458f", health:"#e84393", tasks:"#22b07d"};
+  const color = colors[metric]||"#4f6ef7";
+  let bars = "";
+  buckets.forEach((b,i)=>{
+    const x = 30 + (i+0.5)*((W-50)/buckets.length);
+    if(b.value!=null && b.value>0){
+      const h = (b.value/max)*(H-padB-padT);
+      bars += `<rect x="${(x-bw/2).toFixed(1)}" y="${(H-padB-h).toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="6" fill="${color}" opacity="${b.isToday?1:.78}"></rect>`;
+      bars += `<text x="${x.toFixed(1)}" y="${(H-padB-h-7).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#444f68">${fmtShort(b.value)}</text>`;
+    } else {
+      bars += `<text x="${x.toFixed(1)}" y="${H-padB-7}" text-anchor="middle" font-size="11" fill="#aab1c2">·</text>`;
+    }
+    bars += `<text x="${x.toFixed(1)}" y="${H-padB+17}" text-anchor="middle" font-size="10.5" fill="#6b7385">${b.label}</text>`;
+  });
+  document.getElementById("chartWrap").innerHTML =
+    `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;">
+      <line x1="20" y1="${H-padB}" x2="${W-10}" y2="${H-padB}" stroke="#dfe4ef" stroke-width="1.5"></line>
+      ${bars}
+    </svg>`;
+
+  // stats
+  const isWeight = (metric==="weight"||metric==="health");
+  const total = vals.reduce((a,b)=>a+b,0);
+  const avg = vals.length ? (total/vals.length) : 0;
+  const best = vals.length ? Math.max(...vals) : 0;
+  const unitMap = {steps:"steps", calories:"kcal", water:"glasses", exercise:"min", study:"min", weight:"kg", health:"/10", tasks:"tasks"};
+  const u = unitMap[metric];
+  const periodName = range==="day" ? "day" : range;
+  let statsHTML;
+  if(isWeight){
+    const first = vals[0], lastV = vals[vals.length-1];
+    statsHTML = `
+      <div class="s"><b>${vals.length? lastV+" "+u : "—"}</b><span>latest avg</span></div>
+      <div class="s"><b>${vals.length>1 ? ((lastV-first)>0?"+":"")+(lastV-first).toFixed(1)+" "+u : "—"}</b><span>change over period</span></div>
+      <div class="s"><b>${vals.length? Math.min(...vals)+" "+u : "—"}</b><span>lowest</span></div>`;
+  } else {
+    statsHTML = `
+      <div class="s"><b>${fmtN(Math.round(total))}</b><span>total ${u}</span></div>
+      <div class="s"><b>${fmtN(Math.round(avg))}</b><span>avg / ${periodName}</span></div>
+      <div class="s"><b>${fmtN(best)}</b><span>best ${periodName}</span></div>`;
+  }
+  document.getElementById("progressStats").innerHTML = statsHTML;
+}
+function fmtShort(v){
+  if(v>=10000) return (v/1000).toFixed(1).replace(/\.0$/,"")+"k";
+  return (+v).toLocaleString();
+}
+
+/* ================= HELPERS / INIT ================= */
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function renderAll(){
+  if(activeTab==="today") renderToday();
+  else if(activeTab==="journal") renderJournal();
+  else if(activeTab==="tasks") renderTasks();
+  else if(activeTab==="progress") renderProgress();
+}
+// Enter-key shortcuts
+[["stepsInput",addSteps],["foodCal",addFood],["foodInput",addFood],["exMin",addExercise],["exInput",addExercise],
+ ["studyMin",addStudy],["studyInput",addStudy],["taskInput",addTask],["weightInput",setWeight]].forEach(([id,fn])=>{
+  document.getElementById(id).addEventListener("keydown", e=>{ if(e.key==="Enter") fn(); });
+});
+/* ================= CSV EXPORT ================= */
+function csvCell(v){
+  v = (v==null ? "" : String(v));
+  return /[",\r\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v;
+}
+function exportCSV(){
+  const rows = [["date","steps","calories_kcal","water_glasses","weight_kg","exercise_min","study_min","health_1to10","period_flow","symptoms","exercise_details","study_topics","diet_details","mood"]];
+  Object.keys(store.days).sort().forEach(ds=>{
+    const d = store.days[ds];
+    const diet = d.diet||[], ex = d.exercise||[], st = d.study||[], sym = d.symptoms||[];
+    const hasData = d.steps || d.water || d.weight!=null || d.health!=null || d.period || sym.length || diet.length || ex.length || st.length;
+    if(!hasData) return;
+    rows.push([
+      ds, d.steps||0, diet.reduce((s,f)=>s+(+f.cal||0),0), d.water||0,
+      d.weight!=null ? d.weight : "",
+      ex.reduce((s,e)=>s+(+e.min||0),0), st.reduce((s,e)=>s+(+e.min||0),0),
+      d.health!=null ? d.health : "",
+      d.period||"",
+      sym.join("; "),
+      ex.map(e=>e.name+" "+e.min+"min").join("; "),
+      st.map(e=>e.name+" "+e.min+"min").join("; "),
+      diet.map(f=>f.meal+": "+f.name+" "+f.cal+"kcal").join("; "),
+      d.mood||""
+    ]);
+  });
+  if(rows.length===1){ alert("No tracker data to export yet."); return; }
+  const csv = rows.map(r=>r.map(csvCell).join(",")).join("\r\n");
+  const blob = new Blob(["﻿"+csv], {type:"text/csv;charset=utf-8"}); // BOM so Excel reads it cleanly
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "lifetracker-data-"+todayStr()+".csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ================= CLOUD SYNC (Firebase Realtime DB, REST) ================= */
+const SYNC_CFG_KEY = "lifetracker_sync";
+var syncCfg = (()=>{ try{ return JSON.parse(localStorage.getItem(SYNC_CFG_KEY)) || {}; }catch(e){ return {}; } })();
+function syncEndpoint(){
+  return (syncCfg.url && syncCfg.key) ? syncCfg.url+"/lifetracker/"+encodeURIComponent(syncCfg.key)+".json" : null;
+}
+function setSyncStatus(msg){ const el = document.getElementById("syncStatus"); if(el) el.textContent = msg; }
+function saveSyncConfig(){
+  syncCfg.url = document.getElementById("syncUrl").value.trim().replace(/\/+$/,"");
+  syncCfg.key = document.getElementById("syncKey").value.trim();
+  syncCfg.auto = document.getElementById("syncAuto").checked;
+  localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncCfg));
+  setSyncStatus("Settings saved ✓");
+  if(syncEndpoint()) cloudLoad(false); // pick up newer cloud data if any
+}
+async function cloudSave(manual){
+  const ep = syncEndpoint();
+  if(!ep){ if(manual) setSyncStatus("Enter the database URL and sync key first, then Save settings."); return; }
+  try{
+    setSyncStatus("Saving to cloud…");
+    const res = await fetch(ep, { method:"PUT", body: JSON.stringify(store) });
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    setSyncStatus("Saved to cloud ✓ "+new Date().toLocaleTimeString());
+  }catch(e){ setSyncStatus("⚠️ Cloud save failed — check the URL, database rules, and your internet."); }
+}
+async function cloudLoad(manual){
+  const ep = syncEndpoint();
+  if(!ep){ if(manual) setSyncStatus("Enter the database URL and sync key first, then Save settings."); return; }
+  try{
+    setSyncStatus("Checking cloud…");
+    const res = await fetch(ep);
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    const data = await res.json();
+    if(!data || !data.days){ setSyncStatus(manual ? "No cloud data yet — tap “Save to cloud now” first." : ""); return; }
+    const cloudT = (data.meta && data.meta.updated) || "";
+    const localT = (store.meta && store.meta.updated) || "";
+    if(manual){
+      if(!confirm("Replace the data on this device with the cloud copy?")){ setSyncStatus(""); return; }
+    } else if(cloudT <= localT){ setSyncStatus("Up to date ✓"); return; }
+    store = data;
+    store.tasks = store.tasks||[]; store.goals = store.goals||{steps:8000,calories:2000,water:12}; store.days = store.days||{};
+    localStorage.setItem(KEY, JSON.stringify(store));
+    renderAll();
+    setSyncStatus("Loaded from cloud ✓");
+  }catch(e){ setSyncStatus("⚠️ Cloud load failed — check the URL, database rules, and your internet."); }
+}
+
+/* ================= EXPORT / IMPORT ================= */
+function exportData(){
+  const blob = new Blob([JSON.stringify(store, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "lifetracker-backup-"+todayStr()+".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importData(input){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const data = JSON.parse(reader.result);
+      if(!data || typeof data.days !== "object") throw new Error("bad format");
+      if(!confirm("Replace all current data with this backup?")) return;
+      store = { days:data.days||{}, tasks:data.tasks||[], goals:data.goals||{steps:8000,calories:2000,water:12} };
+      save(); renderAll();
+      alert("Backup imported ✓");
+    }catch(e){ alert("That file doesn't look like a LifeTracker backup."); }
+    input.value = "";
+  };
+  reader.readAsText(file);
+}
+
+/* ================= PWA ================= */
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+
+document.getElementById("datePicker").value = currentDate;
+document.getElementById("syncUrl").value = syncCfg.url||"";
+document.getElementById("syncKey").value = syncCfg.key||"";
+document.getElementById("syncAuto").checked = !!syncCfg.auto;
+renderAll();
+checkReminders();
+if(syncEndpoint()) cloudLoad(false); // pull newer data from the cloud on startup
+</script>
+</body>
+</html>
